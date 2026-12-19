@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"],
+    // 沙箱 preload 只认 CommonJS，所以它写成 `src/preload/preload.cts`（→ dist/preload/preload.cjs）。
+    // base 里的 verbatimModuleSyntax 会禁止 .cts 内写 import 语法，这里为那一个文件关掉：
+    // tsc 仍按 NodeNext 把 .cts 编成 require()，语义没被放宽，只是不强迫那一个文件改写成裸 require。
+    "verbatimModuleSyntax": false
+  },
+  "include": ["src"],
+  "references": [{ "path": "../../packages/core" }]
+}

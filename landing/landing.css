@@ -1,0 +1,340 @@
+/* ============================================================================
+   Tupor 落地页 · 零依赖单文件版
+
+   设计规范见同目录 DESIGN.md。三条硬约束：**无阴影、无渐变、圆角只有三档**。
+
+   与 wildcreator.top（同门的主页）的关系，2026-12-16 定下的口径：
+   **对齐品牌识别，不复制它的视觉。**
+   wildcreator 是个人主页 —— 深色壁纸 + 毛玻璃（实测 CSS 里 19 处 gradient、45 处 box-shadow、
+   20 处 backdrop-filter），那是为了营造氛围。Tupor 是产品落地页，要读文案、要转化，
+   而"无阴影无渐变"是这次明确的要求，两者不可能同时成立。
+   所以这里只搬四样**品牌识别**：字体栈、衬线字标、8px 主圆角、命名与归属。
+   ========================================================================== */
+
+:root {
+  /* ---- 颜色：与 Tupor 产品界面同源（apps/web/src/styles/theme.css），不另起一套 ---- */
+  --paper: #f5f2ec;
+  --surface: #fffdf9;
+  --ink: #26221d;
+  --ink-soft: #5c544a;
+  --muted: #8a8177;
+  --line: #e7e0d5;
+  --line-soft: #efe9de;
+  --accent: #b0512f;
+  --accent-ink: #93401f;
+  --accent-bg: #f7e8df;
+
+  /* ---- 字体：**对齐 wildcreator 的字体栈**（这是品牌识别的一部分） ----
+     sans 首选项换成 HarmonyOS Sans SC / PingFang SC —— 与 wildcreator 的 `--font` 一致；
+     serif 用 Baskerville 打头（wildcreator 的标题族），Georgia 与 Noto Serif SC 兜底；
+     mono 用 Cascadia Mono（wildcreator 拿它显示数据/代码）。 */
+  --font-sans: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-serif: Baskerville, "Iowan Old Style", Georgia, "Noto Serif SC", "Songti SC", serif;
+  --font-mono: "Cascadia Mono", "Roboto Mono", Consolas, monospace;
+
+  /* ---- 间距：8 的倍数，只有这一套 ---- */
+  --s1: 4px;  --s2: 8px;  --s3: 12px; --s4: 16px;
+  --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --s9: 96px; --s10: 128px;
+
+  /* ---- 圆角：三档，只有三档。主圆角 8px 与 wildcreator 的 `--radius` 同值。 ---- */
+  --r-card: 0;      /* 卡片直角 —— 这是扁平的关键 */
+  --r-ui: 8px;      /* 按钮、输入、标签块 */
+  --r-pill: 999px;  /* 真正的胶囊（小标签） */
+
+  --maxw: 1120px;
+  --gutter: clamp(20px, 5vw, 48px);
+  --section-y: 128px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.65 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 焦点环：全站唯一允许的"发光"，且是实线不是阴影。绝不 outline:none。 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* 跳转链接：第一个可聚焦元素，聚焦时出现在左上角 */
+.skip {
+  position: absolute; left: -9999px; top: 0; z-index: 100;
+  background: var(--ink); color: var(--paper);
+  padding: var(--s3) var(--s5); font-weight: 600; text-decoration: none;
+  border-radius: var(--r-ui);
+}
+.skip:focus { left: var(--s4); top: var(--s4); }
+
+/* ---------------------------------------------------------------- 动效背景
+   缓慢漂移的点阵。位移量 == 格子尺寸（20px），否则循环时会跳一格。
+   radial-gradient 在这里只是"画实心圆点"的最省办法：1.5px 实心、下一像素就透明，没有过渡带。
+   若团队要求字面意义上的零 gradient，换成内联 SVG <pattern> + <circle>，视觉等价。 */
+.bg-dots {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: radial-gradient(circle, var(--line) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+  opacity: .55;
+  animation: drift 48s linear infinite;
+}
+@keyframes drift {
+  from { background-position: 0 0; }
+  to   { background-position: 20px 20px; }
+}
+
+.shell { position: relative; z-index: 1; }
+
+/* ------------------------------------------------------------------ 容器 */
+.wrap {
+  width: 100%; max-width: var(--maxw);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ------------------------------------------------------------------ 导航 */
+.nav {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.nav-inner { display: flex; align-items: center; gap: var(--s6); height: 68px; }
+.brand {
+  display: inline-flex; align-items: center; gap: var(--s3);
+  font: 400 19px/1 var(--font-serif); letter-spacing: -.01em;
+  color: var(--ink); text-decoration: none;
+}
+.brand-mark {
+  width: 30px; height: 30px; display: grid; place-items: center;
+  background: var(--accent); color: #fff;
+  font: 400 15px/1 var(--font-serif);
+  border-radius: var(--r-ui);
+}
+.nav-links { display: flex; gap: var(--s5); margin-left: auto; }
+.nav-links a {
+  color: var(--ink-soft); text-decoration: none; font-size: 14px; font-weight: 500;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid transparent;
+  transition: color .18s ease, border-color .18s ease;
+}
+.nav-links a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* ------------------------------------------------------------------ 按钮 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--r-ui); border: 1px solid transparent;
+  padding: 13px 26px;
+  font: 600 15px/1 var(--font-sans);
+  text-decoration: none; cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+.btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn-ghost:hover { background: var(--surface); border-color: var(--ink); }
+.btn-sm { padding: 10px 18px; font-size: 14px; }
+
+/* ------------------------------------------------------------------ 首屏 */
+.hero { padding: var(--section-y) 0 calc(var(--section-y) * .75); }
+
+/* 小标签：wildcreator 的层级靠"字号 + 0.10–0.16em 字距"，**不用 uppercase**（实测 0 处），
+   所以这里也不大写 —— 中文本来就没有大小写，硬套 uppercase 只会让英文词跳出来。 */
+.eyebrow {
+  display: inline-block;
+  font: 600 13px/1.5 var(--font-sans); letter-spacing: .12em;
+  color: var(--accent); margin: 0 0 var(--s5);
+}
+
+h1 {
+  margin: 0;
+  font: 400 clamp(38px, 6vw, 64px)/1.06 var(--font-serif);
+  letter-spacing: -.03em;
+  max-width: 18ch;
+}
+.hero-sub {
+  margin: var(--s6) 0 0;
+  max-width: 68ch;
+  font-size: 18px; line-height: 1.6; color: var(--ink-soft);
+}
+.hero-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s7); }
+.hero-facts {
+  display: flex; flex-wrap: wrap; gap: var(--s5);
+  margin: var(--s6) 0 0; padding: 0; list-style: none;
+  font-size: 14px; color: var(--muted);
+}
+.hero-facts li { display: flex; align-items: center; gap: var(--s2); }
+.hero-facts li::before { content: ""; width: 5px; height: 5px; background: var(--line); flex: none; }
+
+/* ---------------------------------------------------------------- 通用区块 */
+section { scroll-margin-top: 84px; }
+.section { padding: var(--section-y) 0; border-top: 1px solid var(--line); }
+.section-head { max-width: 68ch; margin-bottom: var(--s8); }
+h2 {
+  margin: 0;
+  font: 400 clamp(26px, 3.4vw, 36px)/1.18 var(--font-sans);
+  letter-spacing: -.02em;
+}
+.section-head p { margin: var(--s4) 0 0; color: var(--ink-soft); }
+h3 { margin: 0 0 var(--s3); font: 600 20px/1.4 var(--font-sans); letter-spacing: -.01em; }
+h4 {
+  margin: 0 0 var(--s3);
+  font: 600 13px/1.5 var(--font-sans); letter-spacing: .12em;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ 卡片
+   直角 + 1px 边框 + 共边。不是"一堆浮起的方块"，是一张表。 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.card {
+  padding: var(--s6);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  transition: background-color .18s ease;
+  min-width: 0;
+}
+.card:hover { background: var(--paper); }
+.card p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.card-num {
+  display: block; margin-bottom: var(--s5);
+  font: 400 13px/1 var(--font-mono); letter-spacing: .10em; color: var(--muted);
+}
+/* 平台标签：功能只在某一端成立时钉在卡片上。它回答"这条我这一端有没有"，不写它读者会默认三端都有。 */
+.card-tag {
+  display: inline-block; margin-bottom: var(--s3); padding: 3px 8px;
+  font: 600 12px/1.4 var(--font-sans); letter-spacing: .04em;
+  color: var(--accent-ink); background: var(--accent-bg);
+  border-radius: var(--r-pill);
+}
+/* 11 张卡在 3 列网格里末行只有 2 张：让最后一张跨满剩余列，表格不出"缺角" */
+.grid > .card:last-child:nth-child(3n + 2) { grid-column: 2 / -1; }
+@media (max-width: 1023px) { .grid > .card:last-child:nth-child(3n + 2) { grid-column: 1 / -1; } }
+@media (max-width: 639px) { .grid > .card:last-child:nth-child(3n + 2) { grid-column: auto; } }
+
+/* ---------------------------------------------------------------- 步骤 */
+.steps { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.step {
+  display: grid; grid-template-columns: 72px 1fr; gap: var(--s5);
+  padding: var(--s7) 0;
+  border-bottom: 1px solid var(--line);
+}
+.step-num { font: 400 15px/1 var(--font-mono); color: var(--accent); padding-top: var(--s1); }
+.step h3 { margin-bottom: var(--s2); }
+.step p { margin: 0; color: var(--ink-soft); max-width: 68ch; }
+
+/* ---------------------------------------------------------------- 隐私块 */
+.privacy-body { max-width: 68ch; color: var(--ink-soft); }
+.privacy-body p { margin: 0 0 var(--s5); }
+.callout {
+  margin-top: var(--s7); padding: var(--s6);
+  border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: var(--r-card);
+}
+.callout h4 { color: var(--accent); }
+.callout p { margin: 0; color: var(--ink-soft); max-width: 62ch; }
+
+/* ---------------------------------------------------------------- 结尾 CTA */
+.cta { padding: var(--section-y) 0; border-top: 1px solid var(--line); }
+.cta h2 { max-width: 22ch; }
+.cta p { margin: var(--s5) 0 var(--s7); color: var(--ink-soft); max-width: 56ch; }
+
+/* ---------------------------------------------------------------- 下载区
+   三张卡共边成一张表（与功能区同一套做法）。每张：平台 + 一句说明 + 按钮 + 一行元信息。
+   按钮全是真实直链 —— 地址在 2026-12-19 逐个 HEAD 过；改地址前先再探一次，别放死链。 */
+.downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); }
+.dl-card {
+  padding: var(--s6); display: flex; flex-direction: column; gap: var(--s4);
+  border-right: 1px solid var(--line); background: var(--surface);
+}
+.dl-card:last-child { border-right: 0; }
+.dl-card h3 { margin: 0; }
+.dl-card p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.dl-links { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: auto; }
+.dl-links .btn { padding: 10px 18px; font-size: 14px; }
+.dl-meta { font: 400 13px/1.5 var(--font-mono); color: var(--muted); letter-spacing: .02em; }
+.dl-note { margin: var(--s5) 0 0; font-size: 14px; color: var(--muted); max-width: 68ch; }
+
+@media (max-width: 1023px) {
+  .downloads { grid-template-columns: minmax(0, 1fr); }
+  .dl-card { border-right: 0; border-bottom: 1px solid var(--line); }
+  .dl-card:last-child { border-bottom: 0; }
+}
+
+/* ------------------------------------------------------------------ 页脚
+   页脚里那句「不求有功于社稷，但求无过与本心」是 wildcreator 的站训（从它的 JS 包里取到的原话），
+   这里引用它把 Tupor 归回那个家族 —— 但只作为一行小字，不抢产品本身的叙事。 */
+.foot { border-top: 1px solid var(--line); padding: var(--s8) 0; }
+.foot-inner {
+  display: flex; flex-wrap: wrap; gap: var(--s5);
+  align-items: baseline; justify-content: space-between;
+  font-size: 14px; color: var(--muted);
+}
+.foot-motto { font-family: var(--font-serif); color: var(--ink-soft); }
+.foot-links { display: flex; flex-wrap: wrap; gap: var(--s5); }
+.foot-links a {
+  color: var(--muted); text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .18s ease, border-color .18s ease;
+}
+.foot-links a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+/* ---------------------------------------------------------------- 入场动效
+   只动 opacity 与 translateY（8px）。逐行 80ms 延迟。 */
+.reveal { animation: reveal .6s ease-out both; }
+/* 延迟由**脚本**排（`index.html` 底部那几行 / `Landing.jsx` 的 `useEffect`），不写 `:nth-child`。
+   写死四个 nth-child 的版本有两个毛病，实测都撞到过：
+   ① 首屏是 5 个元素（eyebrow / H1 / 副文 / 按钮行 / 事实行），第 5 个没有规则、延迟是 0 ——
+      于是它比第 4 个先出现，入场顺序看着是乱的；
+   ② 文案一改（副文拆成两段）就多出一个元素，而 nth-child 规则不会跟着长。
+   脚本按实际子元素数排，两种情况都不会出。 */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------------------------------------------------------------- 响应式 */
+@media (max-width: 1023px) {
+  :root { --section-y: 96px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 639px) {
+  :root { --section-y: 64px; }
+  .nav-links { display: none; }
+  .hero { padding-top: var(--s8); }
+  .hero-sub { font-size: 16px; }
+  .hero-actions { flex-direction: column; align-items: stretch; }
+  .hero-actions .btn { width: 100%; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .card { padding: var(--s5); }
+  .step { grid-template-columns: 40px 1fr; gap: var(--s4); }
+  .foot-inner { flex-direction: column; }
+}
+
+/* 粗指针：所有可点元素至少 44px 高（与产品界面同一条门槛） */
+@media (pointer: coarse) {
+  .btn, .nav-links a, .foot-links a { min-height: 44px; display: inline-flex; align-items: center; }
+}
+
+/* 尊重系统设置：关掉点阵动画与入场（这条最容易被漏掉） */
+@media (prefers-reduced-motion: reduce) {
+  .bg-dots { animation: none; }
+  .reveal { animation: none; opacity: 1; transform: none; }
+  html { scroll-behavior: auto; }
+  * { transition-duration: .01ms !important; }
+}

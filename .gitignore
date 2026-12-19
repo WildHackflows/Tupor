@@ -1,0 +1,43 @@
+node_modules/
+dist/
+apps/web/dist-native/
+dist-electron/
+out/
+release/
+*.tsbuildinfo
+
+# superpowers 执行隔离工作区（git-ignored scratch）
+.worktrees/
+.superpowers/
+
+.env
+.env.*
+!.env.example
+
+# SQLite 数据目录：整目录忽略，不限层级（R22）。
+# 老写法 data/*.sqlite / -wal / -shm 三行里含斜杠，模式因此相对 .gitignore 所在目录（仓库根）锚定，
+# 盖不到默认 DATA_DIR 所在的 apps/server/data/ —— 一次 git add -A 就会把含全部用户数据的库文件提交进仓库。
+# 改成 data/ 后，任意深度的 data/（含 Docker 的 /app/data）连同 wal/shm 一并忽略。
+# 目前没有任何名为 data 的源码目录需要入库；将来若有，用 !路径/data/ 单独放行。
+data/
+
+# `npm run demo` 的持久库（tools/demo.mjs 的 DATA_DIR，2026-12-17 补）。
+# 上面那条 `data/` 带斜杠，因此**只匹配名为 data 的目录**，盖不到 data-demo/ ——
+# 实测 `git status` 会把 `apps/server/data-demo/`（含 1.8MB 的 -wal）整个列成未跟踪文件，
+# 一次 `git add -A` 就把本机 demo 账号的全部任务与 51 条会话行提交进仓库。
+# 与 e2e 的 `.superpowers/sdd/**` 是同一条纪律：跑得起来 ≠ 该入库。
+# 注意这里**不写 `!apps/server/data-demo/.gitkeep`**：demo 自己 `mkdirSync(recursive)` 建目录，
+# 空目录不需要留在仓库里。
+apps/server/data-demo/
+
+**/src/main/assets/public/
+**/android/build/
+**/android/app/build/
+**/android/.gradle/
+*.keystore
+*.jks
+agconnect-services.json
+
+*.log
+.DS_Store
+Thumbs.db

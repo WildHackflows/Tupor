@@ -1,0 +1,74 @@
+# 构建上下文根 = 仓库根（deploy/Dockerfile 里的 COPY . . 读的就是这一份）。
+# 放在 deploy/ 下**不生效** —— Docker 只读上下文根那一份 .dockerignore。
+#
+# 这个文件是「镜像里只带生产依赖」这句话的一部分，不是排版：
+# 少了下面 node_modules 两行，阶段 2 的 `COPY . .` 会把宿主机那份 node_modules/（含 dev 依赖、
+# 含本机编译的原生模块、可能还含 Windows 平台的 .node 文件）直接盖掉阶段 1 `npm ci` 的成果，
+# 于是构建成功、镜像能起，而"只带生产依赖"和"Linux 原生产物"两条同时静默失效。
+#
+# 反向清单：下面这些必须**不被忽略**，否则构建或 npm ci 直接废：
+#   package.json / package-lock.json / packages/core/package.json / apps/{server,web}/package.json / **/*.ts / **/*.vue
+# （tools/validate-docker-artifacts.mjs 里钉着这一条，改这个文件前先跑它。）
+
+# ---- 依赖与产物：一律由镜像内的 npm ci / npm run build 重新产出 ----
+# 每一条都写成「根级 + `**/`」两行的成对形状，这不是啰嗦：Docker 的 patternmatcher 里
+# 不带 `**/` 的模式**只匹配上下文根那一级**。2026-10-04 真跑引擎时就是被这一格打红的 ——
+# `*.tsbuildinfo` 单独一行挡不住 `packages/core/tsconfig.tsbuildinfo`，那份宿主的陈旧增量状态
+# 被 COPY 进去之后 `tsc -b` 认为输出已是最新、**根本不产出 `packages/core/dist`**，
+# 于是容器内的 `vite build` 报 `Rollup failed to resolve import "@tupor/core/sync/engine"`，
+# 构建红在镜像里而本机全绿。`*.mutbak` 同形（不然嵌套的变异备份会跟着源码一起进镜像）。
+node_modules
+**/node_modules
+dist
+**/dist
+dist-electron
+out
+release
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# ---- 版本库与执行隔离工作区 ----
+.git
+.gitignore
+.worktrees
+.superpowers
+
+# ---- 用户数据：默认 DATA_DIR 落过 apps/server/data，绝不进镜像 ----
+data
+**/data
+
+# ---- 配置与密钥：开发者机器的 registry 与本地 secret 都不属于生产镜像 ----
+.npmrc
+**/.npmrc
+.env
+**/.env
+.env.*
+**/.env.*
+!deploy/.env.example
+
+# ---- 日志、临时物、系统垃圾 ----
+*.log
+*.mutbak
+**/*.mutbak
+.DS_Store
+Thumbs.db
+
+# ---- 未参与构建的端产物目录 ----
+# 带 `**/` 前缀：Docker 的 patternmatcher 里不带 `**/` 的模式只匹配上下文根那一级，
+# 盖不到 `apps/android/android/…` 这个嵌套布局（同文件第 14-19 行自己写下的规则）。
+# `.gitignore` 那四条写的是 `**/` 形状，是对的；这里此前漏了，已补。
+**/android/app/src/main/assets/public
+**/android/build
+**/android/app/build
+**/android/.gradle
+**/dist-native
+*.keystore
+*.jks
+agconnect-services.json
+
+# ---- 桌面壳（P2）：服务端镜像不构建它 ----
+# `apps/desktop` 是第四个 workspace，而 `npm ci` 少一份 workspace manifest 时**不报错、只是静默少装**
+# （Task 33 实测少 28 个包）。所以"不把桌面放进镜像"这件事必须是被断言的豁免，而不是没人发现的静默：
+# `tools/validate-docker-artifacts.mjs` 的 `dockerfile:desktop-excluded-from-image-context` 一面断这一行在，
+# 一面断 Dockerfile 里没有任何 `COPY … apps/desktop`。Electron（devDep，114MB）与 electron-updater 因此都不进镜像。
+apps/desktop

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Tupor · 待办</title>
+    <meta name="theme-color" content="#ffffff" />
+    <!-- Task 32：可安装（manifest）与标签页图标。href 都是站内绝对路径，实际文件在 apps/web/public/ 下，
+         由 test/smoke.test.ts 与 test/pwa.test.ts 逐条核对「link 挂上了且指向的文件真在盘上」。
+         CSP 不写在这里：唯一权威是服务端 middleware/security.ts 下发的头。 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <!-- iOS 的「添加到主屏幕」只认这一行，不看 manifest（没有它就会拿一张截图当图标）。
+         文件名与尺寸由 `tools/make-icons.mjs` 一起产出，`pwa.test.ts` 逐条核对"link 挂着且文件真在盘上"。 -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

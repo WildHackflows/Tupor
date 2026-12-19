@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小组件的底板：半透明深色，壁纸上两种配色都读得动（RemoteViews 没有主题可依）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#D91F2430" />
+    <corners android:radius="16dp" />
+</shape>

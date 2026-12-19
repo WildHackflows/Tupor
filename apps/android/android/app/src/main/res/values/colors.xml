@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  AppTheme 的三枚主题色（2026-12-17 补）。
+
+  **这三枚此前不存在，而 `styles.xml` 的 `AppTheme` 引用了它们** —— AAPT 在
+  `processDebugResources` 阶段会直接报 `resource color/colorPrimary not found`，
+  也就是整个 `:app` 模块打不出包。旁证是 `apps/android/android/app/build/` 一直是空的
+  （只有 `capacitor-cordova-android-plugins/build/` 有产物），说明本模块最近一次没有构建成功过。
+
+  取值与 `apps/web/src/styles/tokens.css` 的 `--accent`（`#2563eb`）同一族：
+  `AppTheme` 只被 `AndroidManifest.xml` 的 `<application>` 用到，实际界面全部是 WebView，
+  这三枚只影响系统对话框、启动窗口一类的原生外观 —— 让它们跟应用主色一致，而不是另起一套配色。
+
+  小组件那两枚（`widget_text` / `widget_muted`）不动：它们由 `TodayWidgetProvider` 的远程视图读，
+  与主题无关。
+-->
+<resources>
+    <color name="colorPrimary">#2563EB</color>
+    <color name="colorPrimaryDark">#1D4ED8</color>
+    <color name="colorAccent">#2563EB</color>
+    <!-- 小组件配色（Task 26c）：底板见 `drawable/widget_background.xml`，这里只是前景两档。 -->
+    <color name="widget_text">#F2F4F7</color>
+    <color name="widget_muted">#B9C0CC</color>
+</resources>

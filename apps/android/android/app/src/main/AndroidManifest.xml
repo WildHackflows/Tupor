@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- allowBackup=false（2026-12-19，WORKSPACE-READING D6）：本应用把凭据密文放在 Keystore 保护的存储里，
+         而 Keystore 的 MasterKey 永远不进云备份。开备份的结果是：换机恢复后密文在、钥匙不在，
+         解密必失败，用户被踢回登录页却不知道为什么。宁可让用户在新机上重新登录一次，也不交一份
+         打不开的密文出去。设备冒烟临时开明文许可时仍以这一行为锚点（tools/native-stack.mjs）。 -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- 深链登录交接（spec §4 / Task 24）：`tupor://auth#access_token=…&refresh_token=…`
+                 由系统浏览器交给这里。只写 scheme 不写 host —— 同一条 scheme 后面还要接
+                 `tupor://task/<id>`（小组件点击，Task 26），路由分岔在 JS 那边做，不在这里。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tupor" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- P3 鉴权整合：应用内 WebView 登录窗口。由 `TuporDeepLinkPlugin.openAuth` 用
+             `startActivityForResult` 拉起，回跳 `tupor://auth#…` 在窗口内被拦下后原样交回插件。
+             - `android:exported="false"`：这扇窗只给本应用自己开。导出的后果是任何应用都能把
+               一个它自己挑的 URL 塞进登录窗口（钓鱼页冒充登录页），而且回跳会进到**别人的**调用栈。
+             - **不给 intent-filter**：它不是深链入口，`tupor://` 的入口仍然只有 MainActivity 那一处。
+             - `configChanges` 与 MainActivity 同口径：登录走到一半转屏不该把 WebView 重建、
+               把已填的表单与当前步骤一起丢掉（重建后流程要重来一遍）。
+             - 源码级钉子见 `apps/web/test/auth-webview-literals.test.ts`（无 JS 桥、只认 http/https、
+               回跳只从 RESULT_OK 那一条出口走）。 -->
+        <activity
+            android:name=".AuthWebViewActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/AppTheme.NoActionBar" />
+
+        <!-- Task 27 系统分享接收（`SEND` + `text/plain`：别的应用把一段文字分享进 Tupor）。
+             与 manifest.webmanifest 里那份 `share_target`（PWA 分享目标，GET → /share-target）是**两回事**：
+             那条走 Service Worker 与浏览器，这条走原生分享面板 —— README §3 分开写，不许含糊成"分享已支持"。
+             `android:exported="true"` 是硬要求：投递 SEND 的是系统分享面板（别的进程），
+             targetSdk 31+ 不显式写 exported 这条过滤器对面板不存在（装机版直接收不到，症状是"分享列表里没有 Tupor"）。
+             不给 MAIN/LAUNCHER —— 它是分享入口，不是第二个启动图标。
+             `Theme.NoDisplay`：本 activity 只写一份 outbox 文件就把人转进 MainActivity 并 finish，
+             自己一帧不画（Android 12+ 要求 NoDisplay 在 resume 前 finish，正合本形状）。
+             文件与 JS 侧的读径同源（`getFilesDir()` == `Directory.Data` 在 Android 的实测落点，R-P3-Y-4），
+             原生侧**只追加写、不碰网络、不算哈希**（spec §8.3 / 任务书 §2 事实 2；源码级钉子见
+             `apps/web/test/share-activity-literals.test.ts`，设备侧对账归批5 `smoke:android`）。 -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- 这里没有 FileProvider：全仓无 `getUriForFile` 调用，模板残留的 `file_paths.xml` 还把整个外部存储根
+             （`external-path "."`）暴露出去 —— 没有消费者的提供器就是白送的攻击面，已连同注册一并删除。 -->
+
+        <!-- Task 26c 今日小组件（R-P3-1：JS 每轮同步末尾写出快照，原生侧只读那一份文件）。
+             `android:exported="true"` 是小组件接收方必须有的形状——投递 `APPWIDGET_UPDATE` 的是
+             系统（AppWidgetService），不是本应用自己；targetSdk 31+ 不显式写 exported 连装都装不上。
+             `meta-data android:name="android.appwidget.provider"` 必须指向 `@xml/widget_today_info`
+             （R-P3-Y-5：计划正文漏了这一份——没有它这条注册对系统不存在，
+             `am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n …/.TodayWidgetProvider`
+             永远"没反应"，Task 26 Step 4 的验收格连门都敲不开）。 -->
+        <receiver
+            android:name=".TodayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_today_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <!-- 自有刷新动作（不是受保护广播）：`smoke:widget` 用它实测触发同一条 onUpdate ——
+                     本机 API 34 上 shell 发不出 APPWIDGET_UPDATE（受保护广播），
+                     判据本身一字未变，理由见 TodayWidgetProvider.java 的 REFRESH_ACTION 注释。 -->
+                <action android:name="top.wildcreator.tupor.action.REFRESH_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+
+        <!-- UnifiedPush 接收端（2026-11-08）：ntfy 作为 distributor，消息由 connector 转发到这里。
+             服务必须不导出；action 名是 connector 的固定契约。 -->
+        <service
+            android:name=".TuporPushService"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Task 25a（R-P3-X-1 缺陷 C）：这两枚以前只由 `@capacitor/local-notifications` 带进
+         merged manifest，**本应用自己没有声明** —— 于是排程与弹通知在装机版上是"看运气"：
+         插件哪天不带着两枚走了（升级、换插件、`cap sync` 没跑），merged manifest 就静默少了权限，
+         而装机版的症状是"到点了什么也不响"。写进源清单之后它是本应用的声明，不再依附第三方插件。
+         - `POST_NOTIFICATIONS`：Android 13+ 弹通知要先拿到它（界面上那一下"问一次权限"归它）。
+         - `SCHEDULE_EXACT_ALARM`：精确闹钟（Android 12+）。少了它提醒仍然会响，只是被并进
+           "大概那个时间附近"，可能晚几分钟 —— 所以 `/phone-setup` 那一格的降级路径是"去系统设置"。
+         - **不引 `USE_EXACT_ALARM`**：那一枚是给闹钟/日历类应用豁免"必须去系统设置放行"的特权权限，
+           Google Play 上架要逐项声明用途，而本站要的正是那条可解释的降级路径。 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- 系统日历（2026-12-16，CalDAV / Nextcloud 那一条链路）。
+         这两枚是**运行时权限**：`TuporCalendarPlugin` 里每个方法开头都判 `hasRequiredPermissions()`，
+         缺了中文拒绝并说清去哪开，绝不静默返回空数组（空数组会被上层读成"用户没有日程"）。
+
+         **不声明** `READ_CONTACTS`：`CalendarContract` 里确实有参与人表，但本应用一个字段都不读，
+         声明了只会让安装时的权限清单多一条用户看不懂的东西。 -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+</manifest>

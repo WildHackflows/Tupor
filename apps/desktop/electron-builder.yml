@@ -1,0 +1,75 @@
+# Tupor 桌面壳的 electron-builder 配置（计划 Task 16；spec §2 M12 / R-P2-8、§10）。
+#
+# 四条实测约束（2026-10-05 spike，本机复跑三次）：
+# ① 不配 `publish` 就没有 `latest.yml`（只出 Setup exe 与 .blockmap）；
+# ② 没有 `main` 字段 electron-builder 报 `index.js was not found in app.asar`（入口在 apps/desktop/package.json）；
+# ③ `win.signAndEditExecutable: false` —— 本机没有代码签名证书，开了它还会去碰 winCodeSign/GitHub；
+# ④ 两个 mirror（ELECTRON_MIRROR / ELECTRON_BUILDER_BINARIES_MIRROR）由 `build/dist.mjs` 或调用方环境给出，
+#    不写进 .npmrc / CI（那是本机网络特有的坑，不是项目约定）。
+appId: top.wildcreator.tupor
+productName: Tupor
+
+# **必须为 false**（2026-11-07 实测）：桌面壳没有任何原生依赖；开着它 electron-builder 会跑
+# `@electron/rebuild`，把共享 `node_modules/better-sqlite3` 重编成 Electron ABI 149，
+# 随后服务端测试与 e2e 全部 `ERR_DLOPEN_FAILED`（本机真发生，恢复靠 `npm rebuild better-sqlite3`）。
+npmRebuild: false
+
+# projectDir = 仓库根（根脚本：electron-builder --config apps/desktop/electron-builder.yml）。
+# app 指向 workspace，产物落仓库根 out/（已 gitignore）。
+directories:
+  app: apps/desktop
+  buildResources: apps/desktop/build
+  output: out
+
+# 相对 appDir（apps/desktop）解析：
+# - dist/**：主进程 + preload 的 tsc 产物（main 字段指向 dist/main/main.js）；
+# - ../web/dist 是同一份 web 产物，打进 asar 的 web/ —— Task 17 ③ 要在 asar 里取证
+#   `precache.json`（38a5e0c 那条离线判据不许在打包层漂回去），`extraResources` 那份才是运行时读的。
+files:
+  - dist/**/*
+  - package.json
+  - "!dist/**/*.map"
+  - from: ../web/dist
+    to: web
+
+# paths.ts 的打包态只有一条约定：web 目录是 `resources/web`（app.asar 的兄弟），
+# 与 apps/desktop/src/main/paths.ts 的 webDistDir() 逐字对应。
+extraResources:
+  - from: apps/web/dist
+    to: web
+
+# `tupor://` 协议键**不在这一份里配**：`protocols:` 只被 macOS / Linux / AppX 目标读取，
+# NSIS 目标完全不读它（2026-11-09 核实 `app-builder-lib` 的三个消费者之后删掉了原来那一段 ——
+# 留着它只会让人以为 Windows 已经注册了）。Windows 的注册写两处：
+# ① 安装时：`apps/desktop/build/installer.nsh` 的 `customInstall` 宏（electron-builder 按
+#    `buildResources/installer.nsh` 自动收进来）；
+# ② 运行期：`main.ts` 的 `app.setAsDefaultProtocolClient('tupor')`（覆盖绿色版/注册表被清理）。
+# 登录本身不依赖协议键（应用内登录窗口不经过系统分发），它只负责从外部唤起应用。
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    # 便携包（解压即用，绕开 NSIS 安装器）：2026-11-13 发现"安装器在某些 Windows 上跑不动"
+    # （`/S` 退出码 0 却不落文件、GUI 停在「正在安装」不动，同一个 0.1.0 包行为相同，见 README §9.4 第 2 条）。
+    # 便携包不写注册表、不进开始菜单、**不参与自动更新**（electron-updater 在 Windows 只认 NSIS 安装的那一份），
+    # 它的唯一职责是"装不上时还能用"。两条分发并行，不互相替代。
+    - target: zip
+      arch:
+        - x64
+  # 相对 buildResourcesDir（apps/desktop/build）解析；generator 见 apps/desktop/build/make-icon.mjs。
+  icon: icon.ico
+  # 无签名证书（spec §10 第 4 格：SmartScreen「未知发布者」是已接受的口径）。
+  signAndEditExecutable: false
+
+nsis:
+  # oneClick + perMachine:false = 装进 %LOCALAPPDATA%，不弹 UAC（spec §2 M12；§10 第 2 格的替代判据）。
+  oneClick: true
+  perMachine: false
+
+# R-P2-8：generic feed 指向线上 releases 目录。这条 url 必须与 docs/DEPLOY.md 里
+# 「发布桌面版」一节写的那串逐字相同（tools/verify-desktop.mjs 会核对）。
+publish:
+  provider: generic
+  url: https://tupor.wildcreator.top/releases/

@@ -1,0 +1,46 @@
+:root {
+  --bg: #ffffff;
+  --fg: #111111;
+  --muted: #6b6b6b;
+  --line: #e5e5e5;
+  --soft: #f7f7f8;
+  --accent: #2563eb;
+  --danger: #b42318;
+  --warn: #b45309;
+  --ok: #15803d;
+  --radius: 6px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 16px;
+  --sp-4: 24px;
+  --sidebar-w: 232px;
+  --font: -apple-system, "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  /* 安全区（Task 18 / spec §10）：`index.html` 早就写了 `viewport-fit=cover`，可全工程此前 0 处 `env()`，
+     等于把内容铺到刘海/挖孔与手势条底下。四枚变量是**唯一的读数口**，落点一律写 `max(既有值, var(--safe-*))`：
+     既有值丢了（写成裸 `var(--safe-*)`），没有刘海的机器上顶栏反而会凭空变窄 —— `e2e/mobile.spec.ts`
+     那条"没有安全区时每一处都还是原来那个值"的反证格钉的就是这一格。
+     `env(..., 0px)` 的第二参数是不支持/没有安全区时的兜底读数。
+     注意：apk 那边 `env()` 到底吃不吃得到，取决于 Android 侧 edge-to-edge 有没有开 —— 本机没有设备、没量过，
+     所以这一族只有 **Web 端 computed 级**证据，不许被写成"apk 安全区已验"。 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  /* 触摸目标（Task 20 / R-P3-V-4）：44px 是 Web 端算出来的那一条（`e2e/mobile.spec.ts` 的「触摸目标按类实测」
+     逐类量过、README §6 记的是实测最小值，不是这一枚常数）。
+     **这一枚是"值"，写在 `:root` 上是全域可读的；生效的只有 `@media (pointer: coarse)` 之内那几条引用它的规则。**
+     为什么不把这枚变量本身也关进 coarse 里（裁决原文那句"`--touch-min` 只在 `@media (pointer: coarse)` 之内生效"
+     字面上是这样）：变量若只在 coarse 下存在，fine pointer 里 `min-height: var(--touch-min)` 会在计算值阶段
+     就失效、退回初值 —— 那时候"谁把组件里那句 `@media (pointer: coarse)` 摘掉"这件事**在桌面档什么都不会发生**，
+     变异当场没有牙，桌面排版被不被撑坏也没人在看。所以口径拆成两半：常数是全局的一份，
+     **应用**它的每一条规则各自写在 coarse 之内，桌面档的 `min-height` 仍是初值 `0px`
+     （`e2e/mobile.spec.ts` 的「桌面档里 --touch-min 一条都不生效」逐格钉的就是这一句）。 */
+  --touch-min: 44px;
+}
+
+/* 深色主题的变量覆盖**只有一处**，在 `theme.css` 末尾那段（10 个变量）。
+ *
+ * 这里原来还有一份 5 个变量的同名块（`--bg: #14161a` 那套冷黑），是 2026-11-07 视觉重做之前留下的。
+ * 两份都写 `:root[data-theme="auto"]`，而 `theme.css` 后加载 —— 于是这份**一次都没生效过**，
+ * 而它的存在会让人以为"深色只有这 5 个变量"，改配色时按它去改，改完仍然不生效。
+ * 2026-12-16 删掉：一个变量只有一个家。 */

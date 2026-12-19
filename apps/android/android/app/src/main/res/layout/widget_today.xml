@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  今日小组件的外壳（Task 26c）。三格：标题/降级句、逐行容器、截断提示。
+  **容器里没有预置行**：行数由那份快照文件决定（R-P3-Y-5：原生侧不许写第二个条数上限，
+  预置 8 行就是把它伪装成"布局知道的数"）。渲染走 `RemoteViews.addView` 逐行挂
+  `widget_today_row.xml` —— 不用 `ListView` + `RemoteViewsService`（那要一个 Service 与 adapter，
+  对一个只画 ≤8 行的只读快照收益不成比例，Task 26c 任务书 §2）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/widget_background"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/widget_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/widget_text"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <LinearLayout
+        android:id="@+id/widget_rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/widget_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/widget_muted"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:visibility="gone" />
+</LinearLayout>

@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tupor 待办</string>
+    <string name="title_activity_main">Tupor 待办</string>
+    <string name="package_name">top.wildcreator.tupor</string>
+    <string name="custom_url_scheme">top.wildcreator.tupor</string>
+    <!-- Task 26c 小组件：启动器长按列表里的名字与说明（说明写实话：它是只读那份，点进去才编辑）。 -->
+    <string name="widget_today_label">Tupor 今日</string>
+    <string name="widget_today_description">今日到期与逾期（只读，数据来自上一次同步；点开一行回到应用）</string>
+    <!-- 应用内登录窗口（P3 鉴权整合）：标题与第二道取消出口（第一道是系统返回键）。 -->
+    <string name="auth_webview_title">登录</string>
+    <string name="auth_webview_close">关闭</string>
+</resources>

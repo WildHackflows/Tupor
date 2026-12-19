@@ -1,0 +1,33 @@
+# Tupor 独立服务，与 workspace1 的 wildaccount/home 并排跑（不改它们）。
+#
+# 部署位置：服务器上 /opt/tupor/  （把本目录与镜像一起放这里）
+# 启动两步：
+#   1) 仓库根构建镜像 —— 必须带两个 --build-arg，全文见 docs/DEPLOY.md §1.0：
+#        docker build -f deploy/Dockerfile \
+#          --build-arg VITE_SSO_BASE=https://<认证中心地址> \
+#          --build-arg VITE_SSO_CLIENT_ID=<注册的 client_id> -t tupor:0.1.1 .
+#      注意这里**不能**写 `npm run docker:build`：那条脚本不传参数，而 Dockerfile 的守卫会按设计
+#      在缺参数时 exit 1（免得把登录烤成 dev 认证中心的镜像上线）。要跑那条脚本就得自己补 --build-arg。
+#   2) `docker compose -f deploy/docker-compose.yml up -d`
+#   这里不写 `compose up --build`，也不写 build: 段：本文件只描述运行编排，镜像由上面那条命令产出。
+#   compose 在没有 build: 段时 `--build` 是空转的，写进注释会让人以为它会在服务器上重新构建。
+#   若要在服务器上直接构建，上下文必须是**仓库根**（.dockerignore 在那里），所以正确写法是
+#   `build: { context: .., dockerfile: deploy/Dockerfile }` —— 那要求源码目录一起放上来，P1 先不引这条路。
+# 首次启动前先 `cp deploy/.env.example deploy/.env` 并填上两个 secret：留空是**致命**的，
+# apps/server/src/config.ts 对 SSO_CLIENT_SECRET / JWT_SECRET 没有缺省值，进程会以中文启动失败消息退出。
+services:
+  tupor:
+    image: tupor:0.1.1
+    container_name: tupor
+    restart: unless-stopped
+    ports:
+      # 宿主机侧收紧到 127.0.0.1（spec §13「不暴露公网」）：容器内 Node 监听全部接口，
+      # 这一条是唯一的对外边界，改回 '4310:4310' 等于把服务直接挂到公网网卡上。
+      - '127.0.0.1:4310:4310'
+    env_file:
+      - ./.env
+    volumes:
+      # SQLite 数据持久化，容器重建不丢任务。右边的 /app/data 必须与 Dockerfile 的 ENV DATA_DIR 一字不差。
+      - ./data:/app/data
+    # healthcheck 不在这里重复声明：权威是 deploy/Dockerfile 的 HEALTHCHECK（R43-8 裁决）——
+    # 写两遍迟早漂移，compose 会继承镜像里那份，`docker inspect` 看到的 Healthy 状态就来自那一处。

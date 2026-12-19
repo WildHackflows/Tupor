@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  小组件的元信息（Task 26c / R-P3-Y-5：计划正文漏了这一份，没有它 `<receiver>` 的 meta-data
+  指不到，`am broadcast` 那条命令永远"没反应"）。
+  `updatePeriodMillis` 取最小值 30 分钟：本期**没有**写出侧主动刷新（26b 报告 §8-1 交回控制器定），
+  所以"刚同步完小组件还不新"是已知边界，README 与 `apps/android/README.md` 都这么写实话。
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_today"
+    android:label="@string/widget_today_label"
+    android:description="@string/widget_today_description"
+    android:resizeMode="vertical"
+    android:widgetCategory="home_screen" />

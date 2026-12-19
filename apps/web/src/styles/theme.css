@@ -1,0 +1,364 @@
+/* 视觉主题（2026-11-07）：把 P1 的"能用的线框"收成可日常用的待办界面。
+ *
+ * 选择器统一带 `#app`：视图与组件各自有 scoped 样式（`.view[data-v]`），这里要作为**全局皮肤**压过它们，
+ * 但不改任何业务结构；所有改动只影响颜色、间距、圆角、阴影与排版。
+ * 参考的是 Microsoft To Do / 小米待办的共同骨架：浅灰底、白卡片、左侧窄导航、行内圆形勾选、
+ * 元信息用浅色胶囊，而不是满屏边框。
+ */
+:root {
+  /* 2026-11-08：从"AI 蓝 + 纯白卡片"换成暖纸色 + 陶土色。
+     参考的是纸质手帐与 Microsoft To Do 的克制留白，而不是常见的蓝紫渐变仪表盘。 */
+  --bg: #f5f2ec;
+  --surface: #fffdf9;
+  --surface-2: #faf7f1;
+  --fg: #26221d;
+  --muted: #8a8177;
+  --line: #e7e0d5;
+  --soft: #f1ece3;
+  --accent: #b0512f;
+  --accent-strong: #93401f;
+  --accent-soft: #f7e8df;
+  --danger: #b42318;
+  --warn: #a15c0a;
+  --ok: #3f6b4a;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 16px;
+  --sp-4: 24px;
+  --sidebar-w: 264px;
+  --shadow-sm: 0 1px 2px rgba(60, 45, 30, .05), 0 1px 3px rgba(60, 45, 30, .06);
+  --shadow-md: 0 10px 28px rgba(60, 45, 30, .10);
+}
+
+body { background: var(--bg); color: var(--fg); font-size: 14px; -webkit-font-smoothing: antialiased; }
+#app-shell { background: var(--bg); }
+
+/* ---------- 顶栏 ---------- */
+#app .topbar {
+  min-height: 64px;
+  height: auto;
+  padding: max(var(--sp-2), var(--safe-top)) max(24px, var(--safe-right)) var(--sp-2) max(24px, var(--safe-left));
+  gap: 12px;
+  background: color-mix(in srgb, #fffdf9 86%, transparent);
+  backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+#app .topbar .search { position: relative; max-width: 460px; }
+#app .topbar .search::before {
+  content: ""; position: absolute; left: 13px; top: 50%; width: 16px; height: 16px;
+  transform: translateY(-50%);
+  background: currentColor; color: var(--muted);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#app .topbar input {
+  height: 38px; padding: 0 44px 0 14px; border: 1px solid transparent; border-radius: 999px;
+  background: var(--soft); font-size: 14px;
+}
+#app .topbar .search .search-go {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); display: grid; place-items: center;
+}
+#app .topbar .search .search-go:hover { background: var(--soft); color: var(--accent); }
+#app .topbar input:focus { background: var(--surface); border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+#app .topbar button {
+  height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--fg); cursor: pointer;
+}
+#app .topbar button:hover { background: var(--soft); }
+#app .topbar .who { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg); }
+#app .topbar .who::before {
+  content: attr(data-initial);
+  width: 30px; height: 30px; border-radius: 50%;
+  display: inline-grid; place-items: center;
+  background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px;
+}
+
+/* ---------- 侧栏 ---------- */
+#app .sidebar {
+  width: var(--sidebar-w); padding: 16px 12px; gap: 4px;
+  background: var(--surface); border-right: 1px solid var(--line);
+}
+#app .sidebar .brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 18px; }
+#app .sidebar .brand .mark {
+  width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 17px; font-family: Georgia, "Songti SC", serif;
+}
+#app .sidebar .brand strong { display: block; font-size: 17px; letter-spacing: -.01em; font-family: Georgia, "Songti SC", serif; }
+#app .sidebar .brand span { display: block; font-size: 11px; color: var(--muted); }
+#app .sidebar .side-scroll { flex: 1; overflow: auto; }
+#app .sidebar .label { margin: 16px 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
+#app .sidebar button {
+  position: relative;
+  min-height: 40px; padding: 8px 10px; gap: 10px; border-radius: 10px;
+  color: #3a4250; font-size: 14px;
+}
+#app .sidebar button.active::before {
+  content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--accent);
+}
+#app .sidebar button:hover { background: var(--soft); }
+#app .sidebar button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+#app .sidebar button.primary { color: var(--accent); font-weight: 600; }
+#app .sidebar .count { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 11px; text-align: center; }
+#app .sidebar button.active .count { background: var(--surface); color: var(--accent); }
+#app .sidebar hr { display: none; }
+#app .sidebar .dot { width: 9px; height: 9px; border-radius: 50%; }
+#app .sidebar .me {
+  display: flex; align-items: center; gap: 10px; padding: 10px; margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#app .sidebar .me .avatar {
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--soft); color: var(--fg); font-weight: 700; font-size: 13px;
+}
+#app .sidebar .me strong { display: block; font-size: 13px; line-height: 1.2; }
+#app .sidebar .me span { display: block; font-size: 11px; color: var(--muted); }
+
+/* ---------- 内容区 ---------- */
+#app .content { padding: 28px max(32px, var(--safe-right)) 72px max(32px, var(--safe-left)); }
+/* `gap: 20px`：原来是 18px —— 全站唯一一档间距，节奏其实是统一的（实测三个相邻区块都是 18），
+   只是不在 8 的倍数上。20px 更透气，且与 `--sp-4`(16) / `--sp-5`(24) 同一族。 */
+#app .view { width: 100%; max-width: 920px; margin: 0 auto; gap: 20px; }
+#app .view > header { gap: 12px; align-items: baseline; }
+
+/**
+ * 标题阶梯（2026-12-16 收口）。
+ *
+ * 改之前：**每个视图自己在 scoped 样式里写了 `h1 { font-size: 20px }`**，而这里是 28px ——
+ * scoped 的优先级压过全局，于是同一个 H1 在不同页面大小不同（登录页 28、其余 20），
+ * 实测抓到的就是这一格。
+ *
+ * 这里**只钉 H1**，因为 H1 是"一屏一个、必须处处一样"的那一级。
+ * H2 不钉：各视图的 `h2` 其实承担了两种不同语义，硬统一会把设计改坏 ——
+ * - **分区标签**（`TodayView` / `StatsView` 的「今天」「已完成」）：13px + muted + 600，
+ *   它长得像 H4，是"给一组行起个名"，不是章节标题；
+ * - **卡片标题**（`SettingsView` / `PhoneSetupView`）：15px + 600。
+ * 这两种各自都是对的，所以 H2 留给各视图自己写，全局只给一条**缺省**（下面那条不带 `!important`，
+ * scoped 一写就覆盖）。
+ *
+ * 唯一用 `!important` 的是 H1：它要压的是 12 个视图里那些历史遗留的 `h1 { font-size: 20px }`。
+ * 那些已经逐个删掉了（2026-12-16），`!important` 留作护栏 —— 谁再在视图里写一次 H1 字号，
+ * 也不会让"同一级标题在两个屏上不一样大"这件事重新发生。
+ */
+#app .view > header h1,
+#app .view h1 {
+  margin: 0 0 var(--sp-2);
+  font-size: 28px !important;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+/* H2 **故意不设全局缺省**：各视图的 `h2` 承担两种不同语义，硬给一条缺省就会互相打架 ——
+   - 分区标签（`TodayView` / `StatsView` 的「今天」「已完成」）：13px + muted + 600，长得像 H4；
+   - 卡片标题（`SettingsView` / `PhoneSetupView`）：15px + 600。
+   这两种各自都对。曾经试过写一条 `#app .view h2 { 17px }` 当缺省，结果十屏的 H2 全被顶成 17px ——
+   那是 ID 选择器压过了组件的 `h2[data-v-x]`（实测）。所以这一级交给视图自己写，全局不碰。 */
+#app .view > header .muted { font-size: 13px; }
+#app .view .note { font-size: 13px; }
+#app .view .card, #app .view .stack { min-width: 0; }
+#app .view select, #app .view input { max-width: 100%; min-width: 0; }
+/* 2026-11-09 手机端审计：一行任务里出现**不可断的长串**（别的应用分享进来的 URL 最常见）时，
+   `.title` 的 min-content 会把 `.line` → `.list` → `.view` 的 grid 轨道一路撑到 1400px 以上，
+   整屏横向溢出（实测 360 档 scrollWidth=1434）。两处一起改才有牙：
+   ① `.view` 的直接子项不再把 min-content 传给 grid 轨道；② 标题自己会换行。 */
+#app .view > * { min-width: 0; }
+#app .task .title { min-width: 0; overflow-wrap: anywhere; }
+#app .settings .row { flex-wrap: wrap; }
+#app .settings .k { flex: 0 0 auto; }
+
+/* ---------- 快速添加 ---------- */
+#app form.quick {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center;
+  padding: 8px 14px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: var(--shadow-sm);
+}
+#app form.quick::before {
+  content: "+"; width: 24px; height: 24px; margin-right: 8px; flex: none;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-size: 18px; font-weight: 500;
+}
+#app form.quick > input {
+  flex: 1; min-width: 0; height: 34px; padding: 0; border: 0; background: transparent;
+  font-size: 15px; outline: none;
+}
+#app form.quick input:focus { box-shadow: none; }
+#app form.quick .hint { width: 100%; margin: 4px 0 2px 32px; font-size: 12px; }
+#app form.quick:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* ---------- 任务行 ---------- */
+#app .task { border-bottom: 1px solid var(--line); margin: 0; }
+#app .task:last-child { border-bottom: 0; }
+#app .task .line { padding: 11px 12px; gap: 10px; border-radius: 10px; }
+#app .task .line { transition: background .15s ease, box-shadow .15s ease; }
+#app .task .line:hover { background: var(--surface); box-shadow: var(--shadow-sm); }
+#app .task input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; width: 22px; height: 22px; margin: 0; flex: none;
+  border: 2px solid #c9d0da; border-radius: 50%; background: transparent; cursor: pointer;
+  display: grid; place-items: center;
+}
+#app .task input[type="checkbox"]:hover { border-color: var(--accent); }
+#app .task input[type="checkbox"]:checked { border-color: var(--accent); background: var(--accent); }
+#app .task input[type="checkbox"]:checked::after {
+  content: ""; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) translateY(-1px);
+}
+#app .task .title { font-size: 15px; font-weight: 500; line-height: 1.4; }
+#app .task .line:hover .title { color: var(--accent); }
+#app .task.done .title { color: var(--muted); font-weight: 400; text-decoration: line-through; }
+#app .task .due, #app .task .repeat, #app .task .remind, #app .task .tags {
+  padding: 2px 8px; border-radius: 999px; background: var(--soft); font-size: 11px; white-space: nowrap;
+}
+#app .task .due.overdue { background: #fef3f2; color: var(--danger); }
+#app .task .due.today { background: var(--accent-soft); color: var(--accent); }
+#app .task .toggle { padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 11px; }
+#app .task .kids { margin-left: 22px; border-left: 1px solid var(--line); padding-left: 8px; }
+#app .list {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 4px 8px; box-shadow: var(--shadow-sm);
+}
+
+/* ---------- 日历 ---------- */
+#app .grid {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 12px; gap: 4px; box-shadow: var(--shadow-sm);
+}
+#app .grid .wd { padding: 4px 0 8px; font-size: 11px; font-weight: 600; }
+#app .grid button { border: 0; background: transparent; border-radius: 10px; min-height: 52px; }
+#app .grid button:hover { background: var(--soft); }
+#app .grid button.on { background: var(--accent-soft); }
+#app .grid button.today .d {
+  width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 50%;
+  background: var(--accent); color: #fff;
+}
+#app .grid button .d { font-size: 13px; }
+#app .grid button .n { color: var(--accent); font-weight: 600; }
+#app .day {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 12px 14px 16px; box-shadow: var(--shadow-sm);
+}
+#app .add { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 12px 14px; box-shadow: var(--shadow-sm); }
+#app .add .add-title { margin: 0 0 8px; }
+#app .add form.quick { border: 0; box-shadow: none; padding: 0; background: transparent; }
+#app .add form.quick::before { display: none; }
+
+/* ---------- 统计 / 设置卡片 ---------- */
+#app .card, #app .stat {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 16px; box-shadow: var(--shadow-sm);
+  /* 网格子项默认 min-width:auto，里面一枚长时区 select 会把整张卡撑出屏幕。 */
+  min-width: 0;
+}
+#app .card > *, #app .card p, #app .card h2 { min-width: 0; overflow-wrap: anywhere; }
+#app .settings .card { grid-template-columns: minmax(0, 1fr); }
+#app .card select { width: 100%; }
+#app .view section, #app .view .card { border-radius: var(--radius-lg); }
+
+/* ---------- 空状态 ---------- */
+#app .empty {
+  padding: 44px 16px; color: var(--muted); text-align: center;
+  background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius-lg);
+}
+#app .empty::before {
+  content: ""; display: block; width: 34px; height: 34px; margin: 0 auto 10px;
+  border: 1.5px solid var(--line); border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, var(--soft) 0 45%, transparent 46%);
+}
+
+/* ---------- 移动 ---------- */
+@media (max-width: 560px) {
+  #app .topbar [data-test="help"] { display: none; }
+  #app .topbar .search { min-width: 72px; }
+  #app .view > header { flex-wrap: wrap; }
+}
+
+@media (max-width: 380px) {
+  #app .topbar { gap: 4px; padding-left: max(8px, var(--safe-left)); padding-right: max(8px, var(--safe-right)); }
+  #app .topbar button { padding-left: 8px; padding-right: 8px; }
+}
+
+@media (max-width: 767px) {
+  #app .topbar { min-height: 56px; height: auto; padding: max(var(--sp-2), var(--safe-top)) max(12px, var(--safe-right)) var(--sp-2) max(12px, var(--safe-left)); gap: 8px; }
+  /* 390 档实测（2026-11-09 审计）：一行塞不下五枚 44px 控件 + 状态徽章，搜索框被挤到约 80px，
+     它中心的提交按钮直接压在输入框上（elementFromPoint 命中 search-go，输入框点不到）。
+     一行放不下就把搜索挪到第二行整行 —— 不隐藏任何入口，也不缩任何触摸目标。 */
+  #app .topbar { flex-wrap: wrap; row-gap: 6px; }
+  #app .topbar .search { order: 10; flex: 1 1 100%; }
+  #app .topbar .badge { min-width: 0; }
+  /* 状态徽章宁可折行也不省略：它是 `role="status"`，被省略号吃掉的那半句往往正是
+     「离线 / 同步已暂停」这类要用户处理的话。40vw 是同一行里给按钮留位置的上限。 */
+  #app .topbar .badge > span:first-child { max-width: 40vw; white-space: normal; overflow-wrap: anywhere; }
+  #app .topbar .who .name, #app .topbar .install-note { display: none; }
+  #app .topbar .who::before { width: 28px; height: 28px; }
+  #app .content { padding: 18px max(16px, var(--safe-right)) calc(56px + var(--safe-bottom)) max(16px, var(--safe-left)); }
+  #app .view { gap: 14px; }
+  #app .view > header h1 { font-size: 24px; }
+  #app .grid { padding: 8px; }
+  #app .grid button { min-height: 44px; }
+  #app .sidebar { width: min(82vw, 300px); }
+  #app .sidebar .brand { padding-bottom: 12px; }
+  #app .task .due, #app .task .repeat, #app .task .tags { display: none; }
+}
+
+@media (prefers-color-scheme: dark) and (max-width: 767px) {
+  :root[data-theme="auto"] {
+    --bg: #141210; --surface: #1c1916; --surface-2: #211d19;
+    --fg: #f3ede4; --muted: #a79c8f; --line: #2e2822; --soft: #26211c;
+    --accent: #e08a63; --accent-strong: #c97550; --accent-soft: #3a251d;
+    /**
+     * 三个**语义色**也必须跟着换（2026-12-16 补）。
+     *
+     * 改之前它们在深色下仍是浅色那一档（`--danger: #b42318` / `--warn: #a15c0a` / `--ok: #3f6b4a`），
+     * 而这三个都是**深色字**——放在 `#141210` 的暖黑底上，对比度掉到 2.4–3.1，
+     * 逾期日期、错误提示、完成标记在深色模式里几乎看不见。
+     *
+     * 换的是"同色相的提亮版"而不是随便挑三个：红→珊瑚、橙→琥珀、绿→薄荷。
+     * 判据是它们对 `--bg` 的对比度都 ≥ 4.5（与浅色档同一条线）。
+     */
+    --danger: #f08a7a; --warn: #d9a24a; --ok: #7fb98d;
+  }
+  #app .sidebar button { color: #e4d9cc; }
+  #app .task input[type="checkbox"] { border-color: #4a5361; }
+  #app .grid button.today .d { color: #0f1216; }
+  /* 深色下 `.task .due.overdue` 那格写死了 `#fef3f2` 浅底（浅色档的红底）——
+     深色模式里它是一块刺眼的白斑。换成同色系的深底。 */
+  #app .task .due.overdue { background: #3a1f1c; color: var(--danger); }
+}
+
+/* 触摸目标：主题里的 ID 选择器优先级高于组件的 scoped `@media (pointer: coarse)`，
+   所以这一档必须在这里再写一遍；否则视觉重做会把 44px 的既有验收悄悄压回 40/22。 */
+@media (pointer: coarse) {
+  #app .sidebar button, #app .topbar button { min-height: var(--touch-min); min-width: var(--touch-min); }
+  #app .topbar .search .search-go { width: var(--touch-min); height: var(--touch-min); min-height: var(--touch-min); }
+  #app .topbar input { padding-right: calc(var(--touch-min) + 8px); }
+  #app .task .line input[type="checkbox"], #app .task .toggle { min-height: var(--touch-min); min-width: var(--touch-min); }
+  #app .task .title { display: flex; align-items: center; min-height: var(--touch-min); }
+  /* 2026-11-09 手机端审计：全仓的输入格都是 12–14px（继承 body 的 14 或组件里的 12），
+     iOS Safari 一聚焦就整页放大。16px 是那道门槛；用 ID 选择器压过组件 scoped 里的
+     `font: inherit` 与 `#app .topbar input { font-size: 14px }`（两处都是更低的优先级）。
+     只挂在粗指针档：桌面档的排版一个像素都不动。 */
+  #app input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  #app select,
+  #app textarea { font-size: 16px; }
+  /* 顶栏搜索框 38px、快速添加输入口 34px：触摸档都不够 44（审计逐档量到）。 */
+  #app .topbar input, #app form.quick > input { height: var(--touch-min); }
+}
+
+/* 360 档的月历：7 列 × 44px 放不进内容宽（实测格子只有 40.8px），把容器内边距与格间距收到最小。
+   不改成横向滚动、也不减列 —— 月历的形状比那 3px 值钱，但 44px 这条线仍然守住。 */
+@media (max-width: 380px) {
+  #app .grid { padding: 2px; gap: 1px; }
+}
+
+/* 320 档（iPhone SE 一代 / 老安卓）：7 列 × 44px 需要 308px 可用宽，而内容区左右各 16px 只剩 288，
+   格子实测 39.4px。只给日历这一屏让出 10px 边距（`-10px` 两侧 → 308），格子的 padding/gap 归零，
+   正好 44.0 —— 不改列数、不加横向滚动、不压字号，其余屏的内边距一个像素都不动。 */
+@media (max-width: 340px) {
+  /* `#app .view` 自己写着 `width:100%`：只给负 margin 不会把盒子撑宽（宽度仍是 288），
+     必须把 width 一起改成 `calc(100% + 20px)` 才是真的 308。 */
+  #app .view.calendar { width: calc(100% + 22px); margin-left: -11px; margin-right: -11px; }
+  #app .grid { padding: 0; gap: 0; }
+}

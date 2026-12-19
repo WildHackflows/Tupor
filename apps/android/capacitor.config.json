@@ -1,0 +1,7 @@
+{
+  "appId": "top.wildcreator.tupor",
+  "appName": "Tupor 待办",
+  "webDir": "../web/dist-native",
+  "android": { "allowMixedContent": false },
+  "loggingBehavior": "debug"
+}
